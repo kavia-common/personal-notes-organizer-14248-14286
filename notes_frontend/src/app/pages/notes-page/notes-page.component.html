@@ -1,0 +1,162 @@
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar card">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <div class="title">Ocean Notes</div>
+        <div class="subtitle">Personal productivity</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="nav-btn active" type="button" title="All Notes">
+        <span class="icon" aria-hidden="true">🗒️</span>
+        <span>All Notes</span>
+        <span class="badge" style="margin-left:auto">{{ notes().length }}</span>
+      </button>
+      <button class="nav-btn" type="button" title="Favorites" disabled>
+        <span class="icon" aria-hidden="true">⭐</span>
+        <span>Favorites</span>
+        <span class="badge" style="margin-left:auto">Soon</span>
+      </button>
+      <button class="nav-btn" type="button" title="Tags" disabled>
+        <span class="icon" aria-hidden="true">🏷️</span>
+        <span>Tags</span>
+        <span class="badge" style="margin-left:auto">Soon</span>
+      </button>
+    </div>
+
+    <div style="margin-top:auto; padding: 8px 6px; color: var(--color-muted); font-size: 12px;">
+      v1.0 • Ocean Professional
+    </div>
+  </aside>
+
+  <!-- Topbar -->
+  <header class="topbar card">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="badge">
+        <span style="width:8px;height:8px;border-radius:999px;background:var(--color-primary);display:inline-block"></span>
+        Online
+      </div>
+      <span class="text-muted" style="font-size:14px">Mock API connected</span>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button class="btn" type="button" (click)="onCreate()">
+        + New
+      </button>
+      <button class="btn ghost" type="button" (click)="ui.refresh()">
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Notes List Panel -->
+    <section class="notes-panel card">
+      <div class="search">
+        <input
+          class="input"
+          type="search"
+          placeholder="Search notes..."
+          [value]="searching()"
+          (input)="searching.set($any($event.target).value || '')"
+          (keyup.enter)="onSearch()"
+          aria-label="Search notes"
+        />
+        <button class="btn ghost" type="button" (click)="onSearch()">Search</button>
+      </div>
+
+      <div class="list" role="list">
+        <div *ngIf="loading()" class="text-muted" style="padding: 8px;">Loading…</div>
+        <button
+          class="list-item"
+          role="listitem"
+          *ngFor="let n of notes(); trackBy: trackById"
+          (click)="selectNote(n)"
+          [attr.aria-current]="(selected()?.id === n.id) ? 'true' : null"
+          [style.borderColor]="selected()?.id === n.id ? '#c7d2fe' : ''"
+          [style.background]="selected()?.id === n.id ? '#eef2ff' : ''"
+        >
+          <div>
+            <div class="title">{{ n.title }}</div>
+            <div class="snippet">{{ n.content || 'No content' }}</div>
+          </div>
+          <div class="meta mono">
+            <span>Updated</span>
+            <span>{{ n.updatedAt | date:'short' }}</span>
+          </div>
+        </button>
+
+        <div *ngIf="!loading() && notes().length === 0" class="text-muted" style="padding: 8px;">
+          No notes yet. Create your first one!
+        </div>
+      </div>
+    </section>
+
+    <!-- Detail/Edit Panel -->
+    <section class="detail-panel card">
+      <div class="detail-header">
+        <div>
+          <div style="font-weight:800; letter-spacing:.2px;">Details</div>
+          <div class="text-muted" style="font-size:12px;">
+            {{ selected()?.updatedAt ? ('Updated ' + (selected()?.updatedAt | date:'short')) : 'No selection' }}
+          </div>
+        </div>
+        <div class="detail-actions">
+          <ng-container *ngIf="selected() as s">
+            <button class="btn ghost" type="button" (click)="startEdit()" *ngIf="!editing()">Edit</button>
+            <button class="btn" type="button" (click)="saveEdit()" *ngIf="editing()">Save</button>
+            <button class="btn ghost" type="button" (click)="cancelEdit()" *ngIf="editing()">Cancel</button>
+            <button class="btn secondary" type="button" (click)="onDelete(s)">Delete</button>
+          </ng-container>
+        </div>
+      </div>
+
+      <div class="detail-content" *ngIf="selected(); else emptyState">
+        <!-- Display or Edit -->
+        <ng-container *ngIf="!editing(); else editTpl">
+          <div style="display:grid; gap:8px;">
+            <div style="font-size:20px; font-weight:800;">{{ selected()?.title }}</div>
+            <div class="text-muted mono" style="font-size:12px;">
+              {{ selected()?.createdAt | date:'short' }} • {{ selected()?.id | slice:0:8 }}
+            </div>
+            <div style="white-space:pre-wrap; line-height:1.6;">
+              {{ selected()?.content || 'No content yet.' }}
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #editTpl>
+          <div style="display:grid; gap:10px;">
+            <input
+              class="input"
+              type="text"
+              placeholder="Title"
+              [value]="draft()?.title || ''"
+              (input)="onDraftTitle($any($event.target).value || '')"
+            />
+            <textarea
+              class="textarea"
+              placeholder="Write your note..."
+              [value]="draft()?.content || ''"
+              (input)="onDraftContent($any($event.target).value || '')"
+            ></textarea>
+            <div class="text-muted" style="display:flex; gap:12px; align-items:center; font-size:12px;">
+              <span>Words: {{ wordCount() }}</span>
+              <span *ngIf="lastSavedAt()">Last saved: {{ lastSavedAt() }}</span>
+            </div>
+          </div>
+        </ng-template>
+      </div>
+
+      <ng-template #emptyState>
+        <div class="detail-empty">
+          Select a note from the list or create a new one.
+        </div>
+      </ng-template>
+    </section>
+  </main>
+</div>

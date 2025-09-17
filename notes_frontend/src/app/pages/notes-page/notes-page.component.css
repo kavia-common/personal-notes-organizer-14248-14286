@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+/* Minor component-scoped tweaks (bulk theme in global styles) */
+.notes-panel .list {
+  scrollbar-width: thin;
+  scrollbar-color: #dbeafe transparent;
+}
+.notes-panel .list::-webkit-scrollbar {
+  width: 8px;
+}
+.notes-panel .list::-webkit-scrollbar-thumb {
+  background: #e5e7eb;
+  border-radius: 8px;
+}
+.notes-panel .list::-webkit-scrollbar-thumb:hover {
+  background: #d1d5db;
+}
